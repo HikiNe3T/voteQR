@@ -1,0 +1,560 @@
+/* ==========================================================================
+   stylescan.css — halaman scan QR (event & kandidat)
+   Dipakai bersama style.css (variabel --space-*, --radius-*, --primary-500, dst)
+   ========================================================================== */
+
+:root {
+  --qs-surface: rgba(12, 16, 24, .78);
+  --qs-line: rgba(255, 255, 255, .14);
+  --qs-muted: rgba(255, 255, 255, .58);
+  --qs-amber: #f59e0b;
+  --qs-green: #22c55e;
+  --qs-red: #ef4444;
+  --qs-blue: var(--primary-500, #3b82f6);
+}
+
+body.qs-page {
+  padding-bottom: 0;
+  overflow: hidden;
+}
+
+/* ---------- Kamera & overlay ---------- */
+#camera-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  z-index: 0;
+}
+
+.scan-overlay.qs-passive {
+  pointer-events: none;
+  background: transparent;
+}
+
+.qs-passive .scan-frame {
+  pointer-events: none;
+}
+
+.qs-passive .scan-header {
+  pointer-events: auto;
+}
+
+.qs-title {
+  background: transparent;
+  width: auto;
+  padding: 0 var(--space-3, 12px);
+}
+
+.qs-title span {
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 500;
+}
+
+/* ---------- Dock bawah: status proses + tombol import ---------- */
+.qs-dock {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6, 24px);
+  transform: translateX(-50%);
+  z-index: 40;
+  width: 100%;
+  max-width: 380px;
+  padding: 0 var(--space-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+/* Panel status */
+.qs-status {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 12px;
+  color: #fff;
+  background: var(--qs-surface);
+  border: 1px solid var(--qs-line);
+  border-radius: var(--radius-lg, 16px);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: border-color .25s;
+}
+
+.qs-status[data-state="enhancing"] {
+  border-color: rgba(245, 158, 11, .6);
+}
+
+.qs-status[data-state="found"] {
+  border-color: rgba(34, 197, 94, .75);
+}
+
+.qs-status[data-state="error"] {
+  border-color: rgba(239, 68, 68, .75);
+}
+
+.qs-status__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.qs-status__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.qs-status__text {
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* Titik indikator: berdenyut selama proses berjalan */
+.qs-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--qs-blue);
+  animation: qs-pulse 1.4s ease-out infinite;
+  --qs-ring: rgba(59, 130, 246, .55);
+}
+
+.qs-status[data-state="enhancing"] .qs-dot {
+  background: var(--qs-amber);
+  --qs-ring: rgba(245, 158, 11, .55);
+  animation-duration: .8s;
+}
+
+.qs-status[data-state="found"] .qs-dot {
+  background: var(--qs-green);
+  animation: none;
+}
+
+.qs-status[data-state="error"] .qs-dot {
+  background: var(--qs-red);
+  animation: none;
+}
+
+@keyframes qs-pulse {
+  0% {
+    box-shadow: 0 0 0 0 var(--qs-ring);
+  }
+
+  100% {
+    box-shadow: 0 0 0 10px rgba(0, 0, 0, 0);
+  }
+}
+
+/* Tahapan pipeline */
+.qs-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qs-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--qs-muted);
+  background: rgba(255, 255, 255, .08);
+  transition: background .2s, color .2s;
+}
+
+.qs-step[data-state="active"] {
+  color: #fff;
+  background: var(--qs-blue);
+  animation: qs-step-blink .7s ease-in-out infinite alternate;
+}
+
+.qs-step[data-state="done"] {
+  color: #bbf7d0;
+}
+
+.qs-step[data-state="done"]::before {
+  content: "\2713";
+}
+
+.qs-step[data-state="miss"]::before {
+  content: "\2013";
+}
+
+.qs-step[data-state="hit"] {
+  color: #fff;
+  background: var(--qs-green);
+}
+
+.qs-step[data-state="hit"]::before {
+  content: "\2713";
+}
+
+@keyframes qs-step-blink {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: .55;
+  }
+}
+
+/* Meta: jumlah frame & status OpenCV */
+.qs-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--qs-muted);
+}
+
+.qs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.qs-badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--qs-amber);
+}
+
+.qs-badge[data-state="ready"]::before {
+  background: var(--qs-green);
+}
+
+.qs-badge[data-state="failed"]::before {
+  background: var(--qs-red);
+}
+
+.qs-badge[data-state="loading"]::before {
+  animation: qs-step-blink .7s ease-in-out infinite alternate;
+}
+
+/* Pratinjau: frame asli (atas) dan citra olahan OpenCV (bawah) */
+.qs-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 76px;
+}
+
+.qs-preview__box {
+  position: relative;
+  width: 76px;
+  height: 56px;
+  border-radius: var(--radius-md, 10px);
+  border: 1px dashed var(--qs-line);
+  background: rgba(0, 0, 0, .35);
+  overflow: hidden;
+}
+
+.qs-preview canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: none;
+}
+
+.qs-preview.has-image .qs-preview__box {
+  border-style: solid;
+}
+
+.qs-preview.has-image canvas {
+  display: block;
+}
+
+.qs-preview__label {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: #fff;
+  background: rgba(0, 0, 0, .6);
+}
+
+/* Saran kondisi frame */
+.qs-tip {
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: var(--radius-md, 10px);
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #fde68a;
+  background: rgba(245, 158, 11, .16);
+  border: 1px solid rgba(245, 158, 11, .35);
+}
+
+.qs-tip[hidden] {
+  display: none;
+}
+
+/* Chip engine yang tidak tersedia */
+.qs-step[data-state="off"] {
+  opacity: .4;
+  text-decoration: line-through;
+}
+
+/* Tombol import */
+.import-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: none;
+  border-radius: var(--radius-lg, 16px);
+  font-size: var(--font-size-base, 16px);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  font-family: inherit;
+  background: var(--primary-500, #3b82f6);
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(59, 130, 246, .4);
+}
+
+.import-btn:hover {
+  background: var(--primary-600, #2563eb);
+  transform: translateY(-1px);
+}
+
+.import-btn:active {
+  transform: scale(.98);
+}
+
+.import-hint {
+  font-size: var(--font-size-xs, 12px);
+  color: rgba(255, 255, 255, .55);
+  text-align: center;
+}
+
+@media (max-height: 640px) {
+  .import-hint {
+    display: none;
+  }
+}
+
+/* ---------- Efek capture otomatis ---------- */
+.qs-capture-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.qs-capture-flash.is-on {
+  animation: qs-flash .4s ease-out;
+}
+
+@keyframes qs-flash {
+  0% {
+    opacity: .75;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Kartu hasil ---------- */
+.scan-result-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, .85);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: var(--space-6, 24px);
+}
+
+.scan-result-overlay.active {
+  display: flex;
+}
+
+.scan-result-card {
+  background: var(--neutral-800, #1f2937);
+  border-radius: var(--radius-xl, 20px);
+  padding: var(--space-8, 32px);
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+}
+
+.scan-result-card__snapshot {
+  display: none;
+  width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: var(--radius-md, 10px);
+  margin-bottom: var(--space-4, 16px);
+  border: 1px solid var(--qs-line);
+}
+
+.scan-result-card__snapshot.is-visible {
+  display: block;
+}
+
+.scan-result-card__icon {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-full, 999px);
+  margin: 0 auto var(--space-4, 16px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.scan-result-card__icon--loading {
+  background: var(--primary-500, #3b82f6);
+}
+
+.scan-result-card__icon--success {
+  background: var(--success-500, #22c55e);
+  animation: pop-in .4s cubic-bezier(.18, .89, .32, 1.28);
+}
+
+.scan-result-card__icon--error {
+  background: var(--error-500, #ef4444);
+  animation: pop-in .4s cubic-bezier(.18, .89, .32, 1.28);
+}
+
+.scan-result-card__title {
+  font-size: var(--font-size-lg, 18px);
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: var(--space-2, 8px);
+}
+
+.scan-result-card__desc {
+  font-size: var(--font-size-sm, 14px);
+  color: rgba(255, 255, 255, .6);
+  margin-bottom: var(--space-4, 16px);
+  line-height: 1.5;
+}
+
+.scan-result-card__btn {
+  width: 100%;
+  padding: var(--space-3, 12px);
+  border: none;
+  border-radius: var(--radius-md, 10px);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  background: rgba(255, 255, 255, .1);
+  color: #fff;
+  transition: background .2s;
+}
+
+.scan-result-card__btn:hover {
+  background: rgba(255, 255, 255, .2);
+}
+
+.scan-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, .3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Flash pesan error dari session ---------- */
+.scan-flash {
+  position: fixed;
+  top: var(--space-5, 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(239, 68, 68, .95);
+  color: #fff;
+  padding: var(--space-3, 12px) var(--space-5, 20px);
+  border-radius: var(--radius-md, 10px);
+  font-size: var(--font-size-sm, 14px);
+  font-weight: 500;
+  z-index: 60;
+  max-width: 90%;
+  text-align: center;
+  animation: slide-down .3s ease;
+}
+
+@keyframes slide-down {
+  from {
+    transform: translate(-50%, -100%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(-50%);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .qs-dot,
+  .qs-step,
+  .qs-badge::before,
+  .qs-capture-flash.is-on {
+    animation: none;
+  }
+}
+
+/* Judul di bagian atas agar tidak menimpa panel status di bawah */
+.scan-overlay.qs-passive .scan-text {
+  position: fixed;
+  top: calc(var(--space-5, 20px) + 60px);
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: 90%;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .6);
+}

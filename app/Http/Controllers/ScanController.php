@@ -8,9 +8,10 @@ use Illuminate\Support\Str;
 
 class ScanController extends Controller
 {
-    /**
-     * Tampilkan halaman scan QR event.
-     */
+public function scanEventJsqr()
+{
+    return view('scan-event-jsqr');
+}
     public function scanEvent()
     {
         return view('scan-event');

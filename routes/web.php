@@ -32,14 +32,12 @@ Route::middleware('auth')->group(function () {
     // Process update nama & foto
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
     
-    // Process update password (BARU)
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
 });
 
 Route::get('/create-event', [EventController::class, 'create'])->name('create.event')->middleware('auth');
 Route::post('/create-event', [EventController::class, 'store'])->name('store.event')->middleware('auth');
 
-// Route::get('/results', function () {return view('event-result');})->name('event.result');
 Route::get('/event-result', [ScanController::class, 'eventResult'])->name('event.result.show');
 
 Route::get('/scan-candidate', function () {return view('scan-candidate');})->name('scan.candidate');
@@ -100,3 +98,9 @@ Route::post('/rate-candidate/submit', [ScanController::class, 'submitRating'])->
 Route::get('/event-result', [ScanController::class, 'eventResult'])->name('event.result.show');
     
 Route::get('/event/topsis', [TopsisController::class, 'result'])->name('event.topsis');
+
+Route::get('/scan-event-jsqr', [ScanController::class, 'scanEventJsqr'])
+    ->name('scan.event.jsqr');
+    Route::view('/scan-event-opencv', 'scan-event-opencv')->name('scan.event.opencv');
+
+Route::get('/ekspor-tahapan', function () {return view('ekspor-tahapan');})->name('ekspor-tahapan');
