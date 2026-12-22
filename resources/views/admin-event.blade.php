@@ -191,7 +191,7 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </div>
             <div>
-              <div class="stat-value">{{ $event->participants->count() }}</div>
+              <div class="stat-value">{{ $totalParticipants ?? $event->participants->count() }}</div>
               <div class="stat-label">Total Peserta</div>
             </div>
           </div>
@@ -454,10 +454,8 @@
     }
 }, 1000);
 
-// Variable status event dari server
 const eventStatus = "{{ $event->status }}";
 
-// Fungsi untuk mencegat pembukaan modal edit detail
 function handleProtectedAction(targetModalId) {
   if (eventStatus === 'active') {
     showStatusWarning('Event Sedang Berlangsung', 'Detail event tidak dapat diubah selama voting/event sedang berlangsung.');
@@ -470,7 +468,6 @@ function handleProtectedAction(targetModalId) {
   openModal(targetModalId);
 }
 
-// Fungsi untuk mencegat aksi penghapusan event
 function handleDeleteAction() {
   if (eventStatus === 'active') {
     showStatusWarning('Event Sedang Berlangsung', 'Event yang sedang berlangsung tidak dapat dihapus.');
@@ -481,11 +478,8 @@ function handleDeleteAction() {
     return;
   }
 
-  // Jika status sudah finished (selesai), izinkan membuka modal hapus
   openModal('delete-event-modal');
 }
-
-// Fungsi untuk mencegat navigasi edit kandidat
 function checkCandidateEdit(e) {
   if (eventStatus === 'active') {
     e.preventDefault();

@@ -10,6 +10,10 @@
 </head>
 <body>
 
+@php
+    $fmt = fn($v) => rtrim(rtrim(number_format($v, 1), '0'), '.');
+@endphp
+
 <!-- Header -->
 <header class="header">
     <div class="container header__inner">
@@ -51,7 +55,7 @@
         </div>
         <div class="flex items-center gap-2 text-secondary">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-            <span>Bobot suara: {{ $voteWeight }}%</span>
+            <span>Bobot: suara {{ $fmt($voteWeight) }}% + kategori {{ $fmt($categoryWeight) }}%</span>
         </div>
         </div>
     </div>
@@ -67,6 +71,7 @@
         <div class="topsis-info-banner">
         <strong>Metode TOPSIS</strong> menggabungkan <strong>jumlah suara</strong> dan <strong>rata-rata nilai per kategori</strong>
         menjadi satu skor kedekatan (closeness coefficient). Skor tertinggi = pemenang.
+        Bobot: suara {{ $fmt($voteWeight) }}%, kategori {{ $fmt($categoryWeight) }}% (dibagi sesuai bobot yang diisi saat membuat event).
         </div>
 
         <!-- Podium -->
@@ -109,8 +114,9 @@
                 <th style="width:40px">#</th>
                 <th class="topsis-left">Kriteria</th>
                 <th>Tipe</th>
-                <th>Bobot Awal</th>
-                <th>Bobot Normal</th>
+                <th>Bobot Input</th>
+                <th>Bobot Akhir</th>
+                <th>Bobot (w)</th>
             </tr>
             </thead>
             <tbody>
@@ -125,16 +131,19 @@
                     <span class="topsis-weight-tag" style="background: var(--error-100); color: var(--error-600);">Cost</span>
                 @endif
                 </td>
-                <td>
-                @if ($c['key'] === 'votes')
-                    {{ $voteWeight }}%
-                @else
-                    {{ number_format($c['weight'] * (array_sum(array_column($criteria, 'weight'))), 1) }}%
-                @endif
-                </td>
+                <td>{{ $fmt($c['input']) }}%</td>
+                <td>{{ $fmt($c['percent']) }}%</td>
                 <td>{{ number_format($c['weight'], 4) }}</td>
             </tr>
             @endforeach
+            <tr style="font-weight: 600;">
+                <td></td>
+                <td class="topsis-left">Total</td>
+                <td></td>
+                <td>-</td>
+                <td>{{ round(array_sum(array_column($criteria, 'percent'))) }}%</td>
+                <td>{{ number_format(array_sum(array_column($criteria, 'weight')), 4) }}</td>
+            </tr>
             </tbody>
         </table>
         </div>

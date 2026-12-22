@@ -26,9 +26,6 @@ class EventController extends Controller
 
     public function store(Request $request)
     {
-        // =========================
-        // VALIDASI DASAR
-        // =========================
         $request->validate([
             'name' => 'required|string|max:255',
             'start_date' => 'required|date|after_or_equal:today',
@@ -40,8 +37,6 @@ class EventController extends Controller
             $today = now()->format('Y-m-d');
             $currentTime = now()->format('H:i');
 
-            // Jika tanggal mulai adalah hari ini,
-            // jam mulai tidak boleh sudah lewat
             if ($request->start_date === $today && $value < $currentTime) {
                 $fail(
                     'Jam mulai tidak boleh memilih waktu yang sudah lewat. ' .
@@ -58,8 +53,6 @@ class EventController extends Controller
             $today = now()->format('Y-m-d');
             $currentTime = now()->format('H:i');
 
-            // Jika tanggal selesai adalah hari ini,
-            // jam selesai tidak boleh sudah lewat
             if ($request->end_date === $today && $value < $currentTime) {
                 $fail(
                     'Jam selesai tidak boleh memilih waktu yang sudah lewat. ' .
@@ -67,8 +60,6 @@ class EventController extends Controller
                 );
             }
 
-            // Jika mulai dan selesai di hari yang sama,
-            // jam selesai tidak boleh sebelum jam mulai
             if (
                 $request->start_date === $request->end_date &&
                 $value <= $request->start_time
@@ -86,16 +77,10 @@ class EventController extends Controller
             'voting_type' => 'required|in:public,private',
         ]);
 
-        // =========================
-        // FLAG BOOLEAN (BIAR RAPI)
-        // =========================
         $categoriesEnabled = $request->boolean('categories_enabled');
         $juaraHarapanEnabled = $request->boolean('juara_harapan_enabled');
         $pemenangKategoriEnabled = $request->boolean('pemenang_kategori_enabled');
 
-        // =========================
-        // VALIDASI KATEGORI
-        // =========================
         $categories = [];
 
         if ($categoriesEnabled) {
@@ -112,9 +97,6 @@ class EventController extends Controller
             }
         }
 
-        // =========================
-        // VALIDASI JUARA HARAPAN
-        // =========================
         if ($juaraHarapanEnabled) {
 
             $totalKandidat = count($request->candidates);
@@ -133,9 +115,6 @@ class EventController extends Controller
             }
         }
 
-        // =========================
-        // VALIDASI KATEGORI PENENTU
-        // =========================
         $determiningIndex = $request->input('determining_category_id');
 
         if ($pemenangKategoriEnabled) {
@@ -334,17 +313,38 @@ class EventController extends Controller
         return redirect()->route('event.vote', $eventId);
     }
 
-    public function admin($id)
-    {
-        $event = Event::with(['candidates', 'participants'])
-            ->findOrFail($id);
+public function admin($id)
+{
+    $event = Event::with(['candidates', 'participants'])
+        ->findOrFail($id);
 
-        $totalVote = $event->participants
-            ->where('has_voted', 1)
-            ->count();
+    $votesQuery = DB::table('votes')->where('event_id', $event->id);
 
-        return view('admin-event', compact('event', 'totalVote'));
+    $totalVote = (clone $votesQuery)->count();
+
+    if ($event->voting_type === 'private') {
+        $totalParticipants = $event->participants->count();
+    } else {
+        $uniqueVoters = (clone $votesQuery)
+            ->whereNotNull('voter_identifier')
+            ->where('voter_identifier', '!=', '')
+            ->distinct()
+            ->count('voter_identifier');
+
+        $uniqueParticipants = (clone $votesQuery)
+            ->whereNotNull('participant_id')
+            ->distinct()
+            ->count('participant_id');
+
+        $totalParticipants = max($uniqueVoters, $uniqueParticipants);
+
+        if ($totalParticipants === 0 && $totalVote > 0) {
+            $totalParticipants = $totalVote;
+        }
     }
+
+    return view('admin-event', compact('event', 'totalVote', 'totalParticipants'));
+}
 
     public function toggleVoting(Request $request, $id)
     {

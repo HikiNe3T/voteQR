@@ -140,7 +140,7 @@
 
               <div class="mt-4 pt-3" style="border-top: 1px solid var(--neutral-200);" onclick="event.stopPropagation();">
                 @if($event->status === 'finished')
-                <!-- <a href="{{ route('event.topsis', ['event_id' => $event->id]) }}" class="btn btn--primary text-xs" style="width: 100%; text-align: center;">Lihat TOPSIS</a> -->
+                <a href="{{ route('event.topsis', ['event_id' => $event->id]) }}" class="btn btn--primary text-xs" style="width: 100%; text-align: center;">Lihat TOPSIS</a>
                 @else
                   <button class="btn text-xs" style="width: 100%; opacity: 0.6; cursor: not-allowed; background: var(--neutral-200); color: var(--neutral-600);" disabled title="Event harus selesai terlebih dahulu">
                     🔒 TOPSIS (Belum Selesai)
